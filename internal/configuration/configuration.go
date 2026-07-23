@@ -13,8 +13,12 @@ import (
 )
 
 type Keys struct {
-	Github []string `yaml:"github"`
-	Intelx []string `yaml:"intelx"`
+	Censys     []string `yaml:"censys"` // entries formatted "id:secret"
+	Fofa       []string `yaml:"fofa"`   // entries formatted "email:key"
+	Github     []string `yaml:"github"`
+	Intelx     []string `yaml:"intelx"` // entries formatted "host:key"
+	Shodan     []string `yaml:"shodan"`
+	Virustotal []string `yaml:"virustotal"`
 }
 
 type Configuration struct {
@@ -59,8 +63,12 @@ __  ___   _ _ __| |/ _(_)_ __   __| |___ / _ __
 		Version: VERSION,
 		Sources: sources.List,
 		Keys: Keys{
-			Github: []string{},
-			Intelx: []string{},
+			Censys:     []string{},
+			Fofa:       []string{},
+			Github:     []string{},
+			Intelx:     []string{},
+			Shodan:     []string{},
+			Virustotal: []string{},
 		},
 	}
 )
@@ -128,6 +136,38 @@ func (configuration *Configuration) GetKeys() sources.Keys {
 			keys.IntelXHost = parts[0]
 			keys.IntelXKey = parts[1]
 		}
+	}
+
+	censysKeysCount := len(configuration.Keys.Censys)
+	if censysKeysCount > 0 {
+		censysKeys := configuration.Keys.Censys[rand.Intn(censysKeysCount)] //nolint:gosec // Works perfectly
+		parts := strings.Split(censysKeys, ":")
+
+		if len(parts) == 2 {
+			keys.CensysID = parts[0]
+			keys.CensysSecret = parts[1]
+		}
+	}
+
+	fofaKeysCount := len(configuration.Keys.Fofa)
+	if fofaKeysCount > 0 {
+		fofaKeys := configuration.Keys.Fofa[rand.Intn(fofaKeysCount)] //nolint:gosec // Works perfectly
+		parts := strings.Split(fofaKeys, ":")
+
+		if len(parts) == 2 {
+			keys.FofaEmail = parts[0]
+			keys.FofaKey = parts[1]
+		}
+	}
+
+	shodanKeysCount := len(configuration.Keys.Shodan)
+	if shodanKeysCount > 0 {
+		keys.Shodan = configuration.Keys.Shodan[rand.Intn(shodanKeysCount)] //nolint:gosec // Works perfectly
+	}
+
+	virustotalKeysCount := len(configuration.Keys.Virustotal)
+	if virustotalKeysCount > 0 {
+		keys.Virustotal = configuration.Keys.Virustotal[rand.Intn(virustotalKeysCount)] //nolint:gosec // Works perfectly
 	}
 
 	return keys

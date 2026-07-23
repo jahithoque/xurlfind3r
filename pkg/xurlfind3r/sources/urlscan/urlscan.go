@@ -36,6 +36,8 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 			return
 		}
 
+		defer fasthttp.ReleaseResponse(res)
+
 		body := res.Body()
 
 		var results response
@@ -52,7 +54,7 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 			}
 
 			if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
-				return
+				continue
 			}
 
 			URLsChannel <- sources.URL{Source: source.Name(), Value: URL}

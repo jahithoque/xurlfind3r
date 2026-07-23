@@ -39,11 +39,13 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 				results []string
 			)
 
+			searchDomain := config.Domain
+
 			if config.IncludeSubdomains {
-				config.Domain = "*." + config.Domain
+				searchDomain = "*." + searchDomain
 			}
 
-			results, err = getWaybackURLs(config.Domain)
+			results, err = getWaybackURLs(searchDomain)
 			if err != nil {
 				return
 			}
@@ -91,8 +93,8 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 							continue
 						}
 
-						if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
-							return
+						if !sources.IsInScope(robotsURL, config.Domain, config.IncludeSubdomains) {
+							continue
 						}
 
 						URLsChannel <- sources.URL{Source: source.Name() + ":robots", Value: robotsURL}
@@ -104,8 +106,8 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 							continue
 						}
 
-						if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
-							return
+						if !sources.IsInScope(sourceURL, config.Domain, config.IncludeSubdomains) {
+							continue
 						}
 
 						URLsChannel <- sources.URL{Source: source.Name() + ":source", Value: sourceURL}
@@ -135,6 +137,8 @@ func getWaybackURLs(domain string) (URLs []string, err error) {
 	if err != nil {
 		return
 	}
+
+	defer fasthttp.ReleaseResponse(res)
 
 	scanner := bufio.NewScanner(bytes.NewReader(res.Body()))
 
@@ -168,6 +172,8 @@ func getWaybackSnapshots(URL string) (snapshots [][2]string, err error) {
 		return
 	}
 
+	defer fasthttp.ReleaseResponse(res)
+
 	if res.Header.ContentLength() == 0 {
 		return
 	}
@@ -200,6 +206,8 @@ func getWaybackContent(snapshot [2]string) (content string, err error) {
 	if err != nil {
 		return
 	}
+
+	defer fasthttp.ReleaseResponse(res)
 
 	content = string(res.Body())
 

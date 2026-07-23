@@ -77,6 +77,10 @@ func (source *Source) Enumerate(searchURL string, domainRegexp *regexp.Regexp, t
 
 	res, err = httpclient.Request(fasthttp.MethodGet, searchURL, "", headers, nil)
 
+	if res != nil {
+		defer fasthttp.ReleaseResponse(res)
+	}
+
 	isForbidden := res != nil && res.StatusCode() == fasthttp.StatusForbidden
 
 	if err != nil && !isForbidden {
@@ -89,6 +93,8 @@ func (source *Source) Enumerate(searchURL string, domainRegexp *regexp.Regexp, t
 		tokens.setCurrentTokenExceeded(retryAfterSeconds)
 
 		source.Enumerate(searchURL, domainRegexp, tokens, URLsChannel, config)
+
+		return
 	}
 
 	var results response
@@ -128,6 +134,8 @@ func proccesItems(items []item, domainRegexp *regexp.Regexp, name string, URLsCh
 			continue
 		}
 
+		defer fasthttp.ReleaseResponse(res)
+
 		if res.StatusCode() == fasthttp.StatusOK {
 			scanner := bufio.NewScanner(bytes.NewReader(res.Body()))
 			for scanner.Scan() {
@@ -142,7 +150,7 @@ func proccesItems(items []item, domainRegexp *regexp.Regexp, name string, URLsCh
 					}
 
 					if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
-						return
+						continue
 					}
 
 					URLsChannel <- sources.URL{Source: name, Value: URL}
@@ -153,6 +161,10 @@ func proccesItems(items []item, domainRegexp *regexp.Regexp, name string, URLsCh
 		for _, textMatch := range item.TextMatches {
 			for _, URL = range domainRegexp.FindAllString(normalizeContent(textMatch.Fragment), -1) {
 				if !sources.IsValid(URL) {
+					continue
+				}
+
+				if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
 					continue
 				}
 

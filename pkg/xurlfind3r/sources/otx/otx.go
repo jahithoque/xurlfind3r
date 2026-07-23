@@ -49,8 +49,12 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 			var results response
 
 			if err = json.Unmarshal(res.Body(), &results); err != nil {
+				fasthttp.ReleaseResponse(res)
+
 				return
 			}
+
+			fasthttp.ReleaseResponse(res)
 
 			for _, i := range results.URLList {
 				URL := i.URL
@@ -60,7 +64,7 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 				}
 
 				if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
-					return
+					continue
 				}
 
 				URLsChannel <- sources.URL{Source: source.Name(), Value: URL}
