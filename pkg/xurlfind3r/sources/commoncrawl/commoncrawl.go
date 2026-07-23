@@ -41,6 +41,8 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 			return
 		}
 
+		defer fasthttp.ReleaseResponse(res)
+
 		var commonCrawlIndexes []Index
 
 		if err = json.Unmarshal(res.Body(), &commonCrawlIndexes); err != nil {
@@ -68,6 +70,8 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 					return
 				}
 
+				defer fasthttp.ReleaseResponse(res)
+
 				scanner := bufio.NewScanner(bytes.NewReader(res.Body()))
 
 				for scanner.Scan() {
@@ -84,11 +88,11 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 					URL := result.URL
 
 					if !sources.IsValid(URL) {
-						return
+						continue
 					}
 
 					if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
-						return
+						continue
 					}
 
 					URLsChannel <- sources.URL{Source: source.Name(), Value: URL}

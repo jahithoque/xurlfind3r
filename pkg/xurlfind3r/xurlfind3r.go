@@ -5,11 +5,16 @@ import (
 	"sync"
 
 	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources"
+	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/censys"
 	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/commoncrawl"
+	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/crtsh"
+	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/fofa"
 	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/github"
 	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/intelx"
 	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/otx"
+	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/shodan"
 	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/urlscan"
+	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/virustotal"
 	"github.com/hueristiq/xurlfind3r/pkg/xurlfind3r/sources/wayback"
 )
 
@@ -46,16 +51,26 @@ func New(options *Options) (finder *Finder) {
 		source := options.Sources[index]
 
 		switch source {
+		case "censys":
+			finder.Sources[source] = &censys.Source{}
 		case "commoncrawl":
 			finder.Sources[source] = &commoncrawl.Source{}
+		case "crtsh":
+			finder.Sources[source] = &crtsh.Source{}
+		case "fofa":
+			finder.Sources[source] = &fofa.Source{}
 		case "github":
 			finder.Sources[source] = &github.Source{}
 		case "intelx":
 			finder.Sources[source] = &intelx.Source{}
 		case "otx":
 			finder.Sources[source] = &otx.Source{}
+		case "shodan":
+			finder.Sources[source] = &shodan.Source{}
 		case "urlscan":
 			finder.Sources[source] = &urlscan.Source{}
+		case "virustotal":
+			finder.Sources[source] = &virustotal.Source{}
 		case "wayback":
 			finder.Sources[source] = &wayback.Source{}
 		}
@@ -80,9 +95,9 @@ func (finder *Finder) Find() (URLs chan sources.URL) {
 				defer wg.Done()
 
 				for URL := range source.Run(finder.SourcesConfiguration) {
-					value := URL.Value
+					dedupKey := sources.NormalizeForDedup(URL.Value)
 
-					_, loaded := seen.LoadOrStore(value, struct{}{})
+					_, loaded := seen.LoadOrStore(dedupKey, struct{}{})
 					if loaded {
 						continue
 					}

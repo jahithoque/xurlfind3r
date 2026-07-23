@@ -71,8 +71,12 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 		var response searchResponseType
 
 		if err = json.Unmarshal(res.Body(), &response); err != nil {
+			fasthttp.ReleaseResponse(res)
+
 			return
 		}
+
+		fasthttp.ReleaseResponse(res)
 
 		resultsURL := fmt.Sprintf("https://%s/phonebook/search/result?k=%s&id=%s&limit=10000", config.Keys.IntelXHost, config.Keys.IntelXKey, response.ID)
 		status := 0
@@ -86,6 +90,8 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 			var response searchResultType
 
 			if err = json.Unmarshal(res.Body(), &response); err != nil {
+				fasthttp.ReleaseResponse(res)
+
 				return
 			}
 
@@ -99,11 +105,13 @@ func (source *Source) Run(config *sources.Configuration) (URLsChannel chan sourc
 				}
 
 				if !sources.IsInScope(URL, config.Domain, config.IncludeSubdomains) {
-					return
+					continue
 				}
 
 				URLsChannel <- sources.URL{Source: source.Name(), Value: URL}
 			}
+
+			fasthttp.ReleaseResponse(res)
 		}
 	}()
 
